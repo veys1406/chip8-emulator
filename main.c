@@ -1,9 +1,14 @@
 #include <stdio.h>
 #include <stdint.h>
 
-int main(void){
+int main(int argc, char **argv){
 
-    FILE* fp = fopen("2-ibm-logo.ch8","rb");
+    if (argc < 2) {
+        printf("Kullanim: ./chip8.exe 'rom'\n");
+        return 1;
+    }
+
+    FILE* fp = fopen(argv[1],"rb");
     if (fp == NULL){
         printf("Dosya acilamadi!");
         return 1;
@@ -23,9 +28,13 @@ int main(void){
         fclose(fp);
         return 2;
     }
-
+    // bunlar componentlar
     unsigned char memory[4096] = {0};
     size_t pc = 0x200;
+    unsigned char registers[16] = {0};
+    uint16_t index_reg = 0;
+    unsigned char display[64*32] = {0}; // her pixel 1 byte
+
 
     size_t okunan = fread(memory + pc, 1, (size_t)size, fp);
     if (okunan != (size_t)size){
@@ -43,8 +52,89 @@ int main(void){
         uint8_t reg1 = (opcode & 0x0F00) >> 8;
         uint8_t reg2 = (opcode & 0x00F0) >> 4;
         uint8_t last = opcode & 0x000F;//bunlara gerekmiyo cunku saga dayali zaten 0-15 araliginda mesela bu 
-        uint16_t last2 = opcode & 0x00FF;
+        uint8_t last2 = opcode & 0x00FF;
         uint16_t last3 = opcode & 0x0FFF;
+
+        switch (first){
+
+            case 0x0: 
+                switch (last2){
+                case 0xE0: break;
+                case 0xEE: break;
+                default: break;
+                }
+            break;
+
+            case 0x8:
+                switch (last){
+                case 0x1: break;
+                case 0x2: break;
+                case 0x3: break;
+                case 0x4: break;
+                case 0x5: break;
+                case 0x6: break;
+                case 0x7: break;
+                case 0xE: break;
+                default: break;
+                }
+            break;
+
+            case 0xE: 
+                switch (last2){
+                case 0x9E: break;
+                case 0xA1: break;
+                default: break;
+                }
+            break;
+
+            case 0xF: 
+                switch (last2){
+                case 0x07: break;
+                case 0x0A: break;
+                case 0x15: break;
+                case 0x18: break;
+                case 0x1E: break;
+                case 0x29: break;
+                case 0x33: break;
+                case 0x55: break;
+                case 0x65: break;
+
+                default: break;
+                }
+            break;
+
+            case 0x1:
+                
+            break;
+
+            case 0x2:
+                
+            break;
+
+            case 0x3:
+                
+            break;
+
+            case 0x4:
+                
+            break;
+
+            case 0x5:
+                
+            break;
+
+            case 0x6:
+                
+            break;
+
+            case 0x7:
+                
+            break;
+
+
+
+            default: break;
+        }
 
         printf("first:%01X reg1:%01X reg2:%01X last:%01X last2:%02X last3:%03X ",first,reg1,reg2,last,last2,last3);
         pc+=2; // instructionlar 2bayt
