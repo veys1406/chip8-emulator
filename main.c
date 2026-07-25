@@ -39,7 +39,14 @@ int main(void){
         // tam olarak 16 bit olmasi icin
         uint16_t opcode = (memory[pc] << 8 ) | memory[pc+1]; //big endian
 
-        printf("%04X ",opcode);
+        uint8_t first = (opcode & 0xF000) >> 12;
+        uint8_t reg1 = (opcode & 0x0F00) >> 8;
+        uint8_t reg2 = (opcode & 0x00F0) >> 4;
+        uint8_t last = opcode & 0x000F;//bunlara gerekmiyo cunku saga dayali zaten 0-15 araliginda mesela bu 
+        uint16_t last2 = opcode & 0x00FF;
+        uint16_t last3 = opcode & 0x0FFF;
+
+        printf("first:%01X reg1:%01X reg2:%01X last:%01X last2:%02X last3:%03X ",first,reg1,reg2,last,last2,last3);
         pc+=2; // instructionlar 2bayt
     }
     
