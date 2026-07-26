@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 #include <stdint.h>
 
 int main(int argc, char **argv){
@@ -43,7 +44,13 @@ int main(int argc, char **argv){
         return 3;
     }
 
-    for(size_t i=0;i< (okunan / 2); i++){
+    int counter = 0;
+
+    while(1){
+        if(counter == 200){
+            printf("\nMax komut sayisina ulasildi!");
+            return 5;
+        }
         printf("\n%04zX: ",pc);
         // tam olarak 16 bit olmasi icin
         uint16_t opcode = (memory[pc] << 8 ) | memory[pc+1]; //big endian
@@ -55,11 +62,14 @@ int main(int argc, char **argv){
         uint8_t last2 = opcode & 0x00FF;
         uint16_t last3 = opcode & 0x0FFF;
 
+        pc+=2; // instructionlar 2bayt
+        // FETCH PC+2 EXECUTE
+
         switch (first){
 
             case 0x0: 
                 switch (last2){
-                case 0xE0: break;
+                case 0xE0: memset(display, 0, sizeof(display)); break;
                 case 0xEE: break;
                 default: break;
                 }
@@ -67,6 +77,7 @@ int main(int argc, char **argv){
 
             case 0x8:
                 switch (last){
+                case 0x0: break;
                 case 0x1: break;
                 case 0x2: break;
                 case 0x3: break;
@@ -103,9 +114,7 @@ int main(int argc, char **argv){
                 }
             break;
 
-            case 0x1:
-                
-            break;
+            case 0x1: pc = last3; break;
 
             case 0x2:
                 
@@ -123,21 +132,38 @@ int main(int argc, char **argv){
                 
             break;
 
-            case 0x6:
-                
+            case 0x6: registers[reg1] = last2; break;
+
+            case 0x7: registers[reg1] = registers[reg1] + last2; break;
+
+            case 0xA: index_reg = last3; break;
+
+            case 0xB: break;
+
+            case 0xC: break;
+
+            case 0xD:
+                registers[15] = 0;
+                unsigned char reg1value = registers[reg1] % 64;
+                unsigned char reg2value = registers[reg2] % 32;
+                for(int satir=0; satir<last; satir++){
+                    if((reg2value+satir) > 31) break;
+                    for(int sutun=0; sutun<8; sutun++){
+                        if((reg1value+sutun) > 63) break;// tasma olursa
+                        uint8_t displaybit= display[(reg2value+satir)*64 + (reg1value+sutun)];
+                        uint8_t spritebit= ((memory[index_reg + satir] >> (7-sutun)) & 1);
+                        if((displaybit & spritebit) == 1) registers[15] = 1;
+                        display[(reg2value+satir)*64 + (reg1value+sutun)] ^= spritebit;
+                    }
+                }
+
             break;
-
-            case 0x7:
-                
-            break;
-
-
 
             default: break;
         }
 
-        printf("first:%01X reg1:%01X reg2:%01X last:%01X last2:%02X last3:%03X ",first,reg1,reg2,last,last2,last3);
-        pc+=2; // instructionlar 2bayt
+        printf(" %04X  I=%03X  V0=%02X  V1=%02X",opcode,index_reg,registers[0],registers[1]);
+        counter++;
     }
     
     printf("\n");
