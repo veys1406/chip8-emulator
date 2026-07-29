@@ -35,6 +35,8 @@ int main(int argc, char **argv){
     unsigned char registers[16] = {0};
     uint16_t index_reg = 0;
     unsigned char display[64*32] = {0}; // her pixel 1 byte
+    uint16_t stack[16] = {0};
+    unsigned char stackPointer = 0;
 
 
     size_t okunan = fread(memory + pc, 1, (size_t)size, fp);
@@ -48,8 +50,8 @@ int main(int argc, char **argv){
 
     while(1){
         if(counter == 200){
-            printf("\nMax komut sayisina ulasildi!");
-            return 5;
+            printf("\nMax komut sayisina ulasildi!\n");
+            break;
         }
         printf("\n%04zX: ",pc);
         // tam olarak 16 bit olmasi icin
@@ -70,7 +72,14 @@ int main(int argc, char **argv){
             case 0x0: 
                 switch (last2){
                 case 0xE0: memset(display, 0, sizeof(display)); break;
-                case 0xEE: break;
+                case 0xEE: 
+                    if(stackPointer == 0){
+                        printf("Stack boş!");
+                    }else{
+                        pc= stack[stackPointer-1];
+                        stackPointer--;
+                    }
+                break;
                 default: break;
                 }
             break;
@@ -117,7 +126,13 @@ int main(int argc, char **argv){
             case 0x1: pc = last3; break;
 
             case 0x2:
-                
+                if(stackPointer >= 16){
+                    printf("Stack dolu!");
+                }else{
+                    stack[stackPointer] = pc;
+                    pc=last3;
+                    stackPointer++;
+                }
             break;
 
             case 0x3:
@@ -165,7 +180,11 @@ int main(int argc, char **argv){
         printf(" %04X  I=%03X  V0=%02X  V1=%02X",opcode,index_reg,registers[0],registers[1]);
         counter++;
     }
-    
+    for (int i=0; i<2048 ; i++){
+        if(i%64==0) printf("\n");
+        if(display[i] == 1) printf("#");
+        else printf(".");
+    }
     printf("\n");
     fclose(fp);
     return 0;
