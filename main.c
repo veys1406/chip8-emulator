@@ -49,7 +49,7 @@ int main(int argc, char **argv){
     int counter = 0;
 
     while(1){
-        if(counter == 200){
+        if(counter == 10000){
             printf("\nMax komut sayisina ulasildi!\n");
             break;
         }
@@ -86,23 +86,55 @@ int main(int argc, char **argv){
 
             case 0x8:
                 switch (last){
-                case 0x0: break;
-                case 0x1: break;
-                case 0x2: break;
-                case 0x3: break;
-                case 0x4: break;
-                case 0x5: break;
-                case 0x6: break;
-                case 0x7: break;
-                case 0xE: break;
+                case 0x0: registers[reg1] = registers[reg2]; break;
+                case 0x1: registers[reg1] |= registers[reg2]; registers[15] = 0; break;
+                case 0x2: registers[reg1] &= registers[reg2]; registers[15] = 0; break;
+                case 0x3: registers[reg1] ^= registers[reg2]; registers[15] = 0; break;
+                case 0x4: {
+                    int sum = registers[reg1] + registers[reg2];
+                    registers[reg1] = sum;
+                    if(sum>255) registers[15] = 1;
+                    else registers[15] = 0;
+                }break;
+                case 0x5:{
+                    unsigned char vX = registers[reg1];
+                    unsigned char vY = registers[reg2];
+                    registers[reg1] -= registers[reg2];
+                    if(vX >= vY) registers[15] = 1;
+                    else registers[15] = 0;
+                }break;
+                case 0x6:{ // y ignore 
+                    unsigned char temp = registers[reg1];
+                    registers[reg1] >>= 1;
+                    if((temp & 1) == 1) registers[15] = 1;
+                    else registers[15] = 0;
+                }break;
+                case 0x7:{
+                    unsigned char vX = registers[reg1];
+                    unsigned char vY = registers[reg2];
+                    registers[reg1] = vY - vX;
+                    if(vY >= vX) registers[15] = 1;
+                    else registers[15] = 0;
+                } break;
+                case 0xE:{ // y ignore 
+                    unsigned char temp = registers[reg1];
+                    registers[reg1] <<= 1;
+                    if((temp >> 7) == 1) registers[15] = 1;
+                    else registers[15] = 0;
+                }break;
                 default: break;
                 }
             break;
 
             case 0xE: 
                 switch (last2){
-                case 0x9E: break;
-                case 0xA1: break;
+                case 0x9E:
+                    
+                break;
+
+                case 0xA1:
+                    
+                break;
                 default: break;
                 }
             break;
@@ -136,24 +168,28 @@ int main(int argc, char **argv){
             break;
 
             case 0x3:
-                
+                if (registers[reg1] == last2) pc+=2;
             break;
 
             case 0x4:
-                
+                if (registers[reg1] != last2) pc+=2;
             break;
-
-            case 0x5:
                 
+            case 0x5:
+                if(registers[reg1] == registers[reg2]) pc+=2;
             break;
 
             case 0x6: registers[reg1] = last2; break;
 
             case 0x7: registers[reg1] = registers[reg1] + last2; break;
 
+            case 0x9:
+                if(registers[reg1] != registers[reg2]) pc+=2;
+            break;
+
             case 0xA: index_reg = last3; break;
 
-            case 0xB: break;
+            case 0xB: pc = last3 + registers[0];  break;
 
             case 0xC: break;
 
@@ -182,8 +218,8 @@ int main(int argc, char **argv){
     }
     for (int i=0; i<2048 ; i++){
         if(i%64==0) printf("\n");
-        if(display[i] == 1) printf("#");
-        else printf(".");
+        if(display[i] == 1) printf("##");
+        else printf("  ");
     }
     printf("\n");
     fclose(fp);
