@@ -1,9 +1,12 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdint.h>
+#include <stdlib.h>
+#include <time.h>
+#include <stdbool.h>
 
 int main(int argc, char **argv){
-
+    srand(time(NULL));
     if (argc < 2) {
         printf("Kullanim: ./chip8.exe 'rom'\n");
         return 1;
@@ -37,7 +40,9 @@ int main(int argc, char **argv){
     unsigned char display[64*32] = {0}; // her pixel 1 byte
     uint16_t stack[16] = {0};
     unsigned char stackPointer = 0;
-
+    unsigned char delayTimer = 0;
+    unsigned char soundTimer = 0;
+    unsigned char keypad[16] = {0};
 
     size_t okunan = fread(memory + pc, 1, (size_t)size, fp);
     if (okunan != (size_t)size){
@@ -46,9 +51,33 @@ int main(int argc, char **argv){
         return 3;
     }
 
-    int counter = 0;
+    unsigned char font[80] = {
+        0xF0,0x90,0x90,0x90,0xF0, //0
+        0x20,0x60,0x20,0x20,0x70, //1
+        0xF0,0x10,0xF0,0x80,0xF0, //2
+        0xF0,0x10,0xF0,0x10,0xF0, //3
+        0x90,0x90,0xF0,0x10,0x10, //4
+        0xF0,0x80,0xF0,0x10,0xF0, //5
+        0xF0,0x80,0xF0,0x90,0xF0, //6
+        0xF0,0x10,0x20,0x40,0x40, //7
+        0xF0,0x90,0xF0,0x90,0xF0, //8
+        0xF0,0x90,0xF0,0x10,0xF0, //9
+        0xF0,0x90,0xF0,0x90,0x90, //A
+        0xE0,0x90,0xE0,0x90,0xE0, //B
+        0xF0,0x80,0x80,0x80,0xF0, //C
+        0xE0,0x90,0x90,0x90,0xE0, //D
+        0xF0,0x80,0xF0,0x80,0xF0, //E
+        0xF0,0x80,0xF0,0x80,0x80, //F
+    };
+    memcpy(memory+0x50, font, sizeof(font));
 
+    // rom yukleme
+    int counter = 0;
     while(1){
+        if(counter % 12 == 0){
+            if(delayTimer != 0) delayTimer--;
+            if(soundTimer != 0) soundTimer--;
+        }
         if(counter == 10000){
             printf("\nMax komut sayisina ulasildi!\n");
             break;
@@ -128,28 +157,43 @@ int main(int argc, char **argv){
 
             case 0xE: 
                 switch (last2){
-                case 0x9E:
-                    
-                break;
-
-                case 0xA1:
-                    
-                break;
+                case 0x9E: if(keypad[registers[reg1] & 0x0F]) pc+=2; break;
+                case 0xA1: if(!keypad[registers[reg1] & 0x0F]) pc+=2; break;
                 default: break;
                 }
             break;
 
             case 0xF: 
                 switch (last2){
-                case 0x07: break;
-                case 0x0A: break;
-                case 0x15: break;
-                case 0x18: break;
-                case 0x1E: break;
-                case 0x29: break;
-                case 0x33: break;
-                case 0x55: break;
-                case 0x65: break;
+                case 0x07:registers[reg1] = delayTimer; break;
+                case 0x0A:{
+                    bool isPressed = false;
+                    for(size_t i=0;i<sizeof(keypad);i++){
+                        if(keypad[i]){
+                            registers[reg1] = i; isPressed = true; break;
+                        }
+                    }
+                    if(!isPressed) pc-=2;
+                }break;
+                case 0x15: delayTimer = registers[reg1]; break;
+                case 0x18: soundTimer = registers[reg1]; break;
+                case 0x1E: index_reg += registers[reg1]; break;
+                case 0x29: index_reg = 0x50+ registers[reg1]*5; break;
+                case 0x33:
+                    memory[index_reg+2] = registers[reg1]%10;
+                    memory[index_reg+1] = (registers[reg1]%100)/10;
+                    memory[index_reg] = registers[reg1]/100;
+                break;
+                case 0x55:{
+                    for(int i=0;i<=reg1;i++){
+                    memory[index_reg + i] = registers[i];
+                    }
+                }break;
+                case 0x65:{
+                    for(int i=0;i<=reg1;i++){
+                    registers[i] = memory[index_reg + i];
+                    }
+                }break;
 
                 default: break;
                 }
@@ -191,9 +235,9 @@ int main(int argc, char **argv){
 
             case 0xB: pc = last3 + registers[0];  break;
 
-            case 0xC: break;
+            case 0xC: registers[reg1] = (rand() % 256) & last2; break;
 
-            case 0xD:
+            case 0xD:{
                 registers[15] = 0;
                 unsigned char reg1value = registers[reg1] % 64;
                 unsigned char reg2value = registers[reg2] % 32;
@@ -207,8 +251,7 @@ int main(int argc, char **argv){
                         display[(reg2value+satir)*64 + (reg1value+sutun)] ^= spritebit;
                     }
                 }
-
-            break;
+            }break;
 
             default: break;
         }
@@ -216,7 +259,7 @@ int main(int argc, char **argv){
         printf(" %04X  I=%03X  V0=%02X  V1=%02X",opcode,index_reg,registers[0],registers[1]);
         counter++;
     }
-    for (int i=0; i<2048 ; i++){
+    for (size_t i=0; i<sizeof(display) ; i++){
         if(i%64==0) printf("\n");
         if(display[i] == 1) printf("##");
         else printf("  ");
