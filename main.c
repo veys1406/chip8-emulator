@@ -34,7 +34,9 @@ int main(int argc, char **argv){
         return 2;
     }
 
-    SDL_Init(SDL_INIT_VIDEO);
+    if(SDL_Init(SDL_INIT_VIDEO) != 0 ){
+        printf("SDL baslatilamadi!"); return 8;
+    }
     SDL_Window *window = SDL_CreateWindow("CHIP-8",SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,640, 320, SDL_WINDOW_SHOWN);
     if(window == NULL) {printf("%s", SDL_GetError()); return 7;}
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
@@ -88,6 +90,51 @@ int main(int argc, char **argv){
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
             if(e.type == SDL_QUIT) calisiyor = false;
+            if(e.type == SDL_KEYDOWN){
+                switch (e.key.keysym.sym){
+                case SDLK_x: keypad[0] = 1; break;
+                case SDLK_1: keypad[1] = 1; break;
+                case SDLK_2: keypad[2] = 1; break;
+                case SDLK_3: keypad[3] = 1; break;
+                case SDLK_q: keypad[4] = 1; break;
+                case SDLK_w: keypad[5] = 1; break;
+                case SDLK_e: keypad[6] = 1; break;
+                case SDLK_a: keypad[7] = 1; break;
+                case SDLK_s: keypad[8] = 1; break;
+                case SDLK_d: keypad[9] = 1; break;
+                case SDLK_z: keypad[10] = 1; break;
+                case SDLK_c: keypad[11] = 1; break;
+                case SDLK_4: keypad[12] = 1; break;
+                case SDLK_r: keypad[13] = 1; break;
+                case SDLK_f: keypad[14] = 1; break;
+                case SDLK_v: keypad[15] = 1; break;
+                case SDLK_ESCAPE: calisiyor = false; break;
+                default:
+                    break;
+                }
+            }
+            if(e.type == SDL_KEYUP){
+                switch (e.key.keysym.sym){
+                case SDLK_x: keypad[0] = 0; break;
+                case SDLK_1: keypad[1] = 0; break;
+                case SDLK_2: keypad[2] = 0; break;
+                case SDLK_3: keypad[3] = 0; break;
+                case SDLK_q: keypad[4] = 0; break;
+                case SDLK_w: keypad[5] = 0; break;
+                case SDLK_e: keypad[6] = 0; break;
+                case SDLK_a: keypad[7] = 0; break;
+                case SDLK_s: keypad[8] = 0; break;
+                case SDLK_d: keypad[9] = 0; break;
+                case SDLK_z: keypad[10] = 0; break;
+                case SDLK_c: keypad[11] = 0; break;
+                case SDLK_4: keypad[12] = 0; break;
+                case SDLK_r: keypad[13] = 0; break;
+                case SDLK_f: keypad[14] = 0; break;
+                case SDLK_v: keypad[15] = 0; break;
+                default:
+                    break;
+                }
+            }
         }       
         Uint32 simdi = SDL_GetTicks();
         total += simdi - son_zaman;
@@ -255,6 +302,7 @@ int main(int argc, char **argv){
                     case 0xD:{
                         unsigned char reg1value = registers[reg1] % 64;
                         unsigned char reg2value = registers[reg2] % 32;
+                        registers[15] = 0;
                         for(int satir=0; satir<last; satir++){
                             if((reg2value+satir) > 31) break;
                             for(int sutun=0; sutun<8; sutun++){
@@ -265,7 +313,6 @@ int main(int argc, char **argv){
                                 display[(reg2value+satir)*64 + (reg1value+sutun)] ^= spritebit;
                             }
                         }
-                        registers[15] = 0;
                     }break;
                     default: break;
                 }
@@ -282,8 +329,12 @@ int main(int argc, char **argv){
             SDL_RenderPresent(renderer);
 
         }
+        SDL_Delay(1);// slowed
     }
     fclose(fp);
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
     return 0;
     
 }
