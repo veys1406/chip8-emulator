@@ -194,9 +194,9 @@ int main(int argc, char **argv){
                             if(vX >= vY) registers[15] = 1;
                             else registers[15] = 0;
                         }break;
-                        case 0x6:{ // y ignore 
-                            unsigned char temp = registers[reg1];
-                            registers[reg1] >>= 1;
+                        case 0x6:{
+                            unsigned char temp = registers[reg2];
+                            registers[reg1] = registers[reg2] >> 1;
                             if((temp & 1) == 1) registers[15] = 1;
                             else registers[15] = 0;
                         }break;
@@ -207,9 +207,9 @@ int main(int argc, char **argv){
                             if(vY >= vX) registers[15] = 1;
                             else registers[15] = 0;
                         } break;
-                        case 0xE:{ // y ignore 
-                            unsigned char temp = registers[reg1];
-                            registers[reg1] <<= 1;
+                        case 0xE:{
+                            unsigned char temp = registers[reg2];
+                            registers[reg1] = registers[reg2] << 1;
                             if((temp >> 7) == 1) registers[15] = 1;
                             else registers[15] = 0;
                         }break;
@@ -248,12 +248,14 @@ int main(int argc, char **argv){
                         break;
                         case 0x55:{
                             for(int i=0;i<=reg1;i++){
-                            memory[index_reg + i] = registers[i];
+                            memory[index_reg] = registers[i];
+                            index_reg++;
                             }
                         }break;
                         case 0x65:{
                             for(int i=0;i<=reg1;i++){
-                            registers[i] = memory[index_reg + i];
+                            registers[i] = memory[index_reg];
+                            index_reg++;
                             }
                         }break;
 
